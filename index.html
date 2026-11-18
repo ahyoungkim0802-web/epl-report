@@ -694,6 +694,11 @@ function render(d){
   const score=d.score??0, rate=d.rate??Math.round((d.correct/d.qtotal)*100||0);
   const NUM=(MODE==='num');
   const cm=buildComment(d,NUM);
+  // 리포트 위에서 고친 값(등급·라벨·코멘트)을 데이터에 보관 → 다시 그려도 유지
+  d._ed=(d._ed&&typeof d._ed==='object')?d._ed:{};
+  const EK=(...p)=>encodeURIComponent(p.map(x=>x==null?'':String(x)).join('|'));
+  const HAS=k=>Object.prototype.hasOwnProperty.call(d._ed,k);
+  const ED=(k,v)=>HAS(k)?d._ed[k]:v;
   const ov=band(rate);
   const gfill=NUM?(score/(d.total||100)):(TIERFILL[tier(rate)]/100);
   const R=66, C=2*Math.PI*R, off=C*(1-gfill);
@@ -739,10 +744,10 @@ function render(d){
           </svg>
           <div class="num">${NUM
             ? `<b>${score}</b><span>/ ${d.total||100}점</span>`
-            : `<b class="lv"${NUM?'':' contenteditable="true"'} style="color:${ov.c};font-size:${ov.gauge.length<=1?'46px':ov.gauge.length<=2?'30px':'24px'}">${ov.gauge}</b><span>${MODE==='grade'?'성취 등급':'성취 단계'}</span>`}</div>
+            : `<b class="lv"${NUM?'':` contenteditable="true" data-ek="${EK('lv',MODE)}"`} style="color:${ov.c};font-size:${ov.gauge.length<=1?'46px':ov.gauge.length<=2?'30px':'24px'}">${ED(EK('lv',MODE),ov.gauge)}</b><span>${MODE==='grade'?'성취 등급':'성취 단계'}</span>`}</div>
         </div>
         <div class="facts">
-          <div class="fact"><div class="l">${MODE==='grade'?'성취 등급':MODE==='level'?'성취 단계':'성취 수준'}</div><div class="v" style="color:${ov.c}"${NUM?'':' contenteditable="true"'}>${NUM?score+'<small>점</small>':ov.t}</div></div>
+          <div class="fact"><div class="l">${MODE==='grade'?'성취 등급':MODE==='level'?'성취 단계':'성취 수준'}</div><div class="v" style="color:${ov.c}"${NUM?'':` contenteditable="true" data-ek="${EK('fv',MODE)}"`}>${NUM?score+'<small>점</small>':ED(EK('fv',MODE),ov.t)}</div></div>
           <div class="fact"><div class="l">진급 상태</div><div class="v" style="color:${rate>=70?'var(--good)':'var(--weak)'}">${rate>=70?'PASS':'FAIL'}</div></div>
         </div>
       </div>
@@ -759,11 +764,12 @@ function render(d){
       const hp=Math.max(12,hpPct*58);
       const hb=band(hval);
       const lbl=(i===0?'교재 시작 전':isNow?'교재 마친 후':h.round);
+      const kTg=EK('tg',MODE,h.round,h.date,h.score), kTl=EK('tl',lbl,h.date,h.score);
       html+=`<div class="tcol">
         ${hist.length>1?`<button class="tdel no-print" onclick="removeRound(${i})" title="이 회차 제외">×</button>`:''}
         <div class="tbar ${isNow?'now':''}" style="height:0" data-h="${hp}"></div>
-        <div class="tgrade"${NUM?'':' contenteditable="true"'} style="color:${NUM?'var(--ink)':hb.c}">${NUM?h.score+'점':hb.gauge}</div>
-        <div class="tlab"><b contenteditable="true">${lbl}</b>${h.date||''}</div></div>`;
+        <div class="tgrade"${NUM?'':` contenteditable="true" data-ek="${kTg}"`} style="color:${NUM?'var(--ink)':hb.c}">${NUM?h.score+'점':ED(kTg,hb.gauge)}</div>
+        <div class="tlab"><b contenteditable="true" data-ek="${kTl}">${ED(kTl,lbl)}</b>${h.date||''}</div></div>`;
     });
     html+=`</div>`;
     if(gain!=null) html+=`<div class="delta ${gain>=0?'':'down'}">${gain>=0?'▲':'▼'} 직전 회차 대비
@@ -777,7 +783,7 @@ function render(d){
     d.types.forEach(t=>{
       const b=band(t.rate);
       html+=`<div class="tcard"><div class="tt">${t.name}</div>
-        <div class="big" style="color:${b.c}"${NUM?'':' contenteditable="true"'}>${NUM?t.rate+'%':b.t}</div>
+        <div class="big" style="color:${b.c}"${NUM?'':` contenteditable="true" data-ek="${EK('ty',MODE,t.name)}"`}>${NUM?t.rate+'%':ED(EK('ty',MODE,t.name),b.t)}</div>
         ${t.total?`<div class="sub">${t.correct} / ${t.total}문항</div>`:''}</div>`;
     });
     html+=`</div></div>`;
@@ -812,9 +818,9 @@ function render(d){
   const incNote=!!(document.getElementById('inc-note')||{}).checked;
   html+=`<div class="block blk-comment"><div class="eyebrow">담당 교사 코멘트</div>
     <div class="comment">
-      <div class="cseg"><div class="ct">① 강점</div><div class="cbody" contenteditable="true">${cm.strong}</div></div>
-      <div class="cseg"><div class="ct">② 보완할 점</div><div class="cbody" contenteditable="true">${cm.care}</div></div>
-      <div class="cseg"><div class="ct">③ 학부모님께</div><div class="cbody" contenteditable="true">${cm.parent}</div></div>
+      <div class="cseg"><div class="ct">① 강점</div><div class="cbody" contenteditable="true" data-ek="${EK('cm','strong')}">${ED(EK('cm','strong'),cm.strong)}</div></div>
+      <div class="cseg"><div class="ct">② 보완할 점</div><div class="cbody" contenteditable="true" data-ek="${EK('cm','care')}">${ED(EK('cm','care'),cm.care)}</div></div>
+      <div class="cseg"><div class="ct">③ 학부모님께</div><div class="cbody" contenteditable="true" data-ek="${EK('cm','parent')}">${ED(EK('cm','parent'),cm.parent)}</div></div>
       ${incNote?`<div class="cseg"><div class="ct">④ 선생님 한마디</div><div class="cbody" contenteditable="true" data-ph="학생에게 전하고 싶은 말을 입력하세요">${tNote}</div></div>`:''}
     </div>
     ${tName?`<div class="sign">— 담당 ${tName} 선생님</div>`:''}
@@ -834,7 +840,16 @@ function render(d){
     const arc=document.getElementById('arc'); if(arc)arc.style.transition='stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)',arc.style.strokeDashoffset=off;
     document.querySelectorAll('.tbar').forEach(b=>b.style.height=b.dataset.h+'px');
     document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%');
+    // 저장된 등급이 복원된 게이지·막대는 그 등급 길이로 다시 맞춤
+    document.querySelectorAll('#sheet .lv[data-ek],#sheet .tgrade[data-ek]').forEach(el=>{if(HAS(el.dataset.ek))el.dispatchEvent(new Event('input'));});
   });
+
+  // 고친 값 저장: 등급·라벨·코멘트 → d._ed, 이름 → d.name (JPG 파일명에도 반영)
+  document.querySelectorAll('#sheet [data-ek]').forEach(el=>{
+    el.addEventListener('input',()=>{d._ed[el.dataset.ek]=el.innerHTML;});
+  });
+  const nameEl=document.querySelector('#sheet .who .name');
+  if(nameEl) nameEl.addEventListener('input',()=>{d.name=nameEl.textContent.trim();});
 
   // 등급을 직접 고치면 막대·게이지 길이도 그 등급에 맞게 연동
   const gradeFill=(txt)=>{
