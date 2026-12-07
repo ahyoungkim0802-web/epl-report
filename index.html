@@ -421,7 +421,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
     <label class="btn btn-ghost" style="cursor:pointer">PDF 불러오기<input type="file" id="pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdf(this.files[0]); this.value=''"></label>
     <label class="btn btn-go" style="cursor:pointer">📸 채점답안 사진<input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="handleImages(this.files); this.value=''"></label>
     <button class="btn btn-ghost" onclick="fillManual()">✍️ 직접 입력(종이시험)</button>
-    <select id="preset-sel" class="t-name" style="width:auto" title="채점 프리셋"><option value="">프리셋 없음(자동 판독)</option><option value="dg1">달곰한 Literacy 1 · Unit 01-12</option><option value="dg2">달곰한 Literacy 2 · Unit 01-12</option><option value="dg3">달곰한 Literacy 3 · Unit 01-12</option><option value="rt-j4-lv3">리딩튜터 주니어4 · 내용이해 Lv.3</option><option value="gi1-01">Grammar Inside 1권 · 총괄평가 01회</option><option value="gi1-02">Grammar Inside 1권 · 총괄평가 02회</option><option value="gi2-01">Grammar Inside 2권 · 총괄평가 01회</option><option value="gi2-02">Grammar Inside 2권 · 총괄평가 02회</option><option value="gi3-01">Grammar Inside 3권 · 총괄평가 01회</option><option value="gi3-02">Grammar Inside 3권 · 총괄평가 02회</option><option value="gi4-01">Grammar Inside 4권 · 총괄평가 01회</option><option value="gi4-02">Grammar Inside 4권 · 총괄평가 02회</option><option value="gi5-01">Grammar Inside 5권 · 총괄평가 01회</option><option value="gi5-02">Grammar Inside 5권 · 총괄평가 02회</option><option value="gi6-01">Grammar Inside 6권 · 총괄평가 01회</option><option value="gi6-02">Grammar Inside 6권 · 총괄평가 02회</option><option value="gis">Grammar Inside Starter · 총괄평가</option><option value="gil1">Grammar Inside Level 1 · 총괄평가</option><option value="gil2">Grammar Inside Level 2 · 총괄평가</option><option value="gil3">Grammar Inside Level 3 · 총괄평가</option><option value="rt-s1-ach">Reading Tutor Starter 1 · 성취테스트 20문항</option><option value="rt-s2-ach">Reading Tutor Starter 2 · 성취테스트 20문항</option><option value="rt-s3-ach">Reading Tutor Starter 3 · 성취테스트 20문항</option><option value="rt-j1-ach">리딩튜터 Junior 1 · 성취테스트 20문항</option><option value="rt-j2-ach">리딩튜터 Junior 2 · 성취테스트 20문항</option><option value="rt-j3-ach">리딩튜터 Junior 3 · 성취테스트 20문항</option></select>
+    <select id="preset-sel" class="t-name" style="width:auto" title="채점 프리셋"><option value="">프리셋 없음(자동 판독)</option><option value="dg1">달곰한 Literacy 1 · Unit 01-12</option><option value="dg2">달곰한 Literacy 2 · Unit 01-12</option><option value="dg3">달곰한 Literacy 3 · Unit 01-12</option><option value="gi1-01">Grammar Inside 1권 · 총괄평가 01회</option><option value="gi1-02">Grammar Inside 1권 · 총괄평가 02회</option><option value="gi2-01">Grammar Inside 2권 · 총괄평가 01회</option><option value="gi2-02">Grammar Inside 2권 · 총괄평가 02회</option><option value="gi3-01">Grammar Inside 3권 · 총괄평가 01회</option><option value="gi3-02">Grammar Inside 3권 · 총괄평가 02회</option><option value="gi4-01">Grammar Inside 4권 · 총괄평가 01회</option><option value="gi4-02">Grammar Inside 4권 · 총괄평가 02회</option><option value="gi5-01">Grammar Inside 5권 · 총괄평가 01회</option><option value="gi5-02">Grammar Inside 5권 · 총괄평가 02회</option><option value="gi6-01">Grammar Inside 6권 · 총괄평가 01회</option><option value="gi6-02">Grammar Inside 6권 · 총괄평가 02회</option><option value="gis">Grammar Inside Starter · 총괄평가</option><option value="gil1">Grammar Inside Level 1 · 총괄평가</option><option value="gil2">Grammar Inside Level 2 · 총괄평가</option><option value="gil3">Grammar Inside Level 3 · 총괄평가</option><option value="rt-s1-ach">Reading Tutor Starter 1 · 성취테스트 20문항</option><option value="rt-s2-ach">Reading Tutor Starter 2 · 성취테스트 20문항</option><option value="rt-s3-ach">Reading Tutor Starter 3 · 성취테스트 20문항</option><option value="rt-j1-ach">리딩튜터 Junior 1 · 성취테스트 20문항</option><option value="rt-j2-ach">리딩튜터 Junior 2 · 성취테스트 20문항</option><option value="rt-j3-ach">리딩튜터 Junior 3 · 성취테스트 20문항</option></select>
     <button class="btn btn-ghost" onclick="loadSample()">샘플 다시 보기</button>
     <button class="btn btn-ghost" onclick="printReport()">PDF 출력 (A4 1장)</button>
     <button class="btn btn-ghost" onclick="exportJPG()">JPG로 저장</button>
@@ -1175,18 +1175,6 @@ const PRESETS={
     {n:28,area:"독해-사실확인",type:"객관식",ans:"②"},{n:29,area:"독해-추론",type:"객관식",ans:"③"},
     {n:30,area:"독해-어법·배열",type:"주관식",ans:"traditional young"}
   ]},
-  "rt-j4-lv3":{book:"리딩튜터 주니어4", exam:"내용 이해 Lv.3", q:[
-    {n:1,area:"대의파악",type:"객관식",ans:"②"},{n:2,area:"세부내용",type:"객관식",ans:"④"},
-    {n:3,area:"대의파악",type:"객관식",ans:"⑤"},{n:4,area:"대의파악",type:"객관식",ans:"③"},
-    {n:5,area:"글의구조",type:"객관식",ans:"⑤"},{n:6,area:"어휘",type:"객관식",ans:"⑤"},
-    {n:7,area:"추론·문맥",type:"객관식",ans:"①"},{n:8,area:"어휘",type:"객관식",ans:"③"},
-    {n:9,area:"글의구조",type:"객관식",ans:"③"},{n:10,area:"글의구조",type:"객관식",ans:"②"},
-    {n:11,area:"대의파악",type:"객관식",ans:"④"},{n:12,area:"추론·문맥",type:"객관식",ans:"①"},
-    {n:13,area:"대의파악",type:"객관식",ans:"②"},{n:14,area:"세부내용",type:"객관식",ans:"④"},
-    {n:15,area:"대의파악",type:"객관식",ans:"③"},{n:16,area:"대의파악",type:"객관식",ans:"①"},
-    {n:17,area:"세부내용",type:"객관식",ans:"④"},{n:18,area:"글의구조",type:"객관식",ans:"③"},
-    {n:19,area:"어휘",type:"객관식",ans:"④"},{n:20,area:"추론·문맥",type:"객관식",ans:"⑤"}
-  ]},
   "gi1-01":{book:"Grammar Inside 1권", exam:"총괄평가 01회", q:[
     {n:1,area:"명사",type:"객관식",ans:"④"},{n:2,area:"대명사",type:"객관식",ans:"②"},
     {n:3,area:"be동사",type:"객관식",ans:"③"},{n:4,area:"명사",type:"객관식",ans:"⑤"},
@@ -1686,7 +1674,7 @@ function openGenerator(){
 const PAPERS={"rt-s1-ach":"S1","rt-s2-ach":"S2","rt-s3-ach":"S3","rt-j1-ach":"J1","rt-j2-ach":"J2","rt-j3-ach":"J3"};
 /* 기존 시험: 노션 '성취테스트 시험지' 페이지의 해당 교재 묶음으로 연결 (시험지·답지 파일이 그 안에 있음) */
 const NOTION_BASE='https://chartreuse-cornet-ca5.notion.site/';
-const NOTION_PAPERS=[[/^dg/,'39da8bd514f380d68302f9c9fac4c43b','달곰한 시리즈'],[/^rt-s\d-lv/,'39da8bd514f380228495c55137454e35','리딩튜터 스타터'],[/^rt-j\d-lv/,'39da8bd514f380a58c09d18fdd718e5d','리딩튜터 주니어'],[/^gi\d/,'39da8bd514f380ed9c4cc8f506bd6260','그래머인사이드 초등'],[/^gi(s|l\d)$/,'39da8bd514f380daa8cbc195bfc15add','그래머인사이드 중등']];
+const NOTION_PAPERS=[[/^dg/,'39da8bd514f380d68302f9c9fac4c43b','달곰한 시리즈'],[/^gi\d/,'39da8bd514f380ed9c4cc8f506bd6260','그래머인사이드 초등'],[/^gi(s|l\d)$/,'39da8bd514f380daa8cbc195bfc15add','그래머인사이드 중등']];
 function paperLink(key,mode){
   if(PAPERS[key]) return 'tests.html#'+PAPERS[key]+'-'+mode;
   const m=NOTION_PAPERS.find(x=>x[0].test(key)); return m?NOTION_BASE+m[1]:'';
