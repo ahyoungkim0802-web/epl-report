@@ -1700,10 +1700,17 @@ function openGenerator(){
 }
 /* 탑재된 시험지(tests.html) — 시험 키 → 시험지 코드 */
 const PAPERS={"rt-s1-ach":"S1","rt-s2-ach":"S2","rt-s3-ach":"S3","rt-j1-ach":"J1","rt-j2-ach":"J2","rt-j3-ach":"J3"};
+/* 기존 시험: 노션 '성취테스트 시험지' 페이지의 해당 교재 묶음으로 연결 (시험지·답지 파일이 그 안에 있음) */
+const NOTION_BASE='https://chartreuse-cornet-ca5.notion.site/';
+const NOTION_PAPERS=[[/^dg/,'39da8bd514f380d68302f9c9fac4c43b','달곰한 시리즈'],[/^rt-s\d-lv/,'39da8bd514f380228495c55137454e35','리딩튜터 스타터'],[/^rt-j\d-lv/,'39da8bd514f380a58c09d18fdd718e5d','리딩튜터 주니어'],[/^gi\d/,'39da8bd514f380ed9c4cc8f506bd6260','그래머인사이드 초등'],[/^gi(s|l\d)$/,'39da8bd514f380daa8cbc195bfc15add','그래머인사이드 중등']];
+function paperLink(key,mode){
+  if(PAPERS[key]) return 'tests.html#'+PAPERS[key]+'-'+mode;
+  const m=NOTION_PAPERS.find(x=>x[0].test(key)); return m?NOTION_BASE+m[1]:'';
+}
 function openPaper(mode){
-  const key=(document.getElementById('gen-sel')||{}).value||''; const c=PAPERS[key];
-  if(!c){ alert('이 시험은 아직 시험지가 탑재되어 있지 않습니다.\n(탑재된 시험: '+Object.keys(PAPERS).map(k=>PRESETS[k].book).join(', ')+')'); return; }
-  window.open('tests.html#'+c+'-'+mode,'_blank');
+  const key=(document.getElementById('gen-sel')||{}).value||''; const url=paperLink(key,mode);
+  if(!url){ alert('이 시험은 아직 시험지가 연결되어 있지 않습니다.'); return; }
+  window.open(url,'_blank');
 }
 function closeGenerator(){ document.getElementById('gen-overlay').style.display='none'; document.body.classList.remove('gen-open'); }
 function printGenerator(){ window.print(); }
