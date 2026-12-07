@@ -198,6 +198,17 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
   .who .meta{margin-left:0;text-align:left;width:100%}
   .arow{grid-template-columns:96px 1fr 40px}
 }
+/* ===== 간단 화면(3단계) ===== */
+.simple{max-width:760px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line-soft);border-radius:14px;padding:22px 24px}
+.simple h2{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin:0 0 14px}
+.sp-step{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.sp-n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.sp-t{font-weight:700;font-size:15px;width:104px;flex:none}
+.sp-step select{flex:1;min-width:220px;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-family:inherit;font-size:14px;background:#fff}
+.sp-msg{font-size:12.5px;color:var(--muted)}
+.adv{max-width:760px;margin:0 auto 26px}
+.adv>summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:6px 4px;list-style-position:inside}
+.adv[open]>summary{margin-bottom:8px}
 /* ===== 답안지 생성기 ===== */
 #gen-overlay{position:fixed;inset:0;z-index:9999;background:var(--wash);overflow:auto;padding:0 0 40px}
 .gen-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
@@ -378,6 +389,19 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
 <body>
 
 <!-- INPUT -->
+<!-- ===== 간단 화면: 3단계 ===== -->
+<div class="simple no-print">
+  <h2>EPL 성취테스트 채점</h2>
+  <div class="sp-step"><span class="sp-n">1</span><span class="sp-t">시험지 선택</span>
+    <select id="simple-sel" onchange="simplePick()"></select>
+    <button class="btn btn-ghost" onclick="simplePaper()">📄 시험지 열기</button></div>
+  <div class="sp-step"><span class="sp-n">2</span><span class="sp-t">답안지 생성</span>
+    <button class="btn btn-go" onclick="simpleSheet()">🖨️ 답안지 만들기</button></div>
+  <div class="sp-step"><span class="sp-n">3</span><span class="sp-t">답안지 업로드</span>
+    <label class="btn btn-go" style="cursor:pointer">📸 답안지 사진 올리기<input type="file" accept="image/*" multiple style="display:none" onchange="simpleUpload(this.files); this.value=''"></label>
+    <span id="simple-msg" class="sp-msg"></span></div>
+</div>
+<details class="adv no-print"><summary>더 보기 · 넷튜터 변환, 직접 입력, 설정</summary>
 <div class="loader no-print">
   <h2>넷튜터 성취테스트 → EPL 리포트 변환</h2>
   <p><b style="color:var(--weak)">가장 확실</b> — 넷튜터 "성적표 출력"으로 저장한 <b>PDF 파일</b>을 [PDF 불러오기]로 올리거나, 페이지에서 <b>Ctrl+A → 복사 → 붙여넣기</b>. (둘 다 인터넷 연결이 필요 없습니다.)<br>또는 성적표 <b>링크 주소</b>를 붙여넣어도 됩니다(망 상태에 따라 가끔 느릴 수 있음).</p>
@@ -434,6 +458,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
     <span class="ph">지금 채점 결과가 <b>‘교재 마친 후’</b>가 되고, 여기 넣은 값이 <b>‘교재 시작 전’</b>으로 그래프 맨 앞에 들어갑니다. (먼저 사진 채점/붙여넣기로 성적표를 만든 뒤 사용)</span>
   </div>
 </div>
+</details>
 
 <!-- REPORT -->
 <div id="sheet-fit"><div class="sheet" id="sheet"></div></div>
@@ -1635,6 +1660,25 @@ async function exportJPG(){
   a.click();
 }
 
+/* ===== 간단 화면(3단계) 동작 ===== */
+function fillSimpleSel(){
+  const sel=document.getElementById('simple-sel'); if(!sel) return;
+  sel.innerHTML='<option value="">— 시험을 선택하세요 —</option>'+Object.keys(PRESETS).map(k=>`<option value="${k}">${PRESETS[k].book} · ${PRESETS[k].exam}</option>`).join('');
+}
+function _syncExam(k){   // 한 번 고르면 채점·답안지·시험지가 모두 같은 시험으로
+  ['simple-sel','code-sel','preset-sel'].forEach(id=>{const e=document.getElementById(id); if(e) e.value=k||'';});
+  const g=document.getElementById('gen-sel'); if(g&&k) g.value=k;
+}
+function simplePick(){ const k=document.getElementById('simple-sel').value; _syncExam(k); if(typeof pickByCode==='function') pickByCode(); document.getElementById('simple-msg').textContent=''; }
+function _simpleKey(){ const k=document.getElementById('simple-sel').value; if(!k){ alert('먼저 1번에서 시험지를 선택하세요.'); return ''; } return k; }
+function simplePaper(){ if(_simpleKey()) openPaper('test'); }
+function simpleSheet(){ if(_simpleKey()) openGenerator(); }
+async function simpleUpload(files){
+  if(!files||!files.length) return; const msg=document.getElementById('simple-msg');
+  msg.textContent=`채점 중… (${files.length}장)`;
+  await handleImages(files);
+  const k=(document.getElementById('preset-sel')||{}).value||''; if(k&&PRESETS[k]){ _syncExam(k); msg.textContent='✅ '+PRESETS[k].book+' · '+PRESETS[k].exam; } else msg.textContent='';
+}
 /* ===== 답안지 생성기 + 코드 자동 매칭 ===== */
 function codeOf(key){return 'EPL-'+key.toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function _codeNorm(s){return (s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
@@ -1757,6 +1801,7 @@ let CURRENT=SAMPLE;
 render(SAMPLE);
 fillGenSel();
 fillCodeSel();
+fillSimpleSel();
 try{getKey();}catch(e){}
 refreshKeyStatus();
 maybeShowKeySetup();
