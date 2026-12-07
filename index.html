@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
 :root{
   --ink:#2b2926; --ink-soft:#5a554e; --muted:#928b80;
@@ -372,36 +373,88 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
   body.rfit #sheet-fit{height:var(--pfith,auto);overflow:hidden}
   body.rfit #sheet-fit .sheet.shot{zoom:var(--pscale,1)}
 }
+
+/* ───── OMR 자동 채점 흐름 ───── */
+.omr-flow h2{font-family:'Fraunces','Pretendard',serif;font-size:19px;font-weight:600;letter-spacing:-.2px;margin-bottom:2px}
+.omr-flow>p{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.omr-step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 0;border-top:1px solid var(--line-soft)}
+.omr-step .sn{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.omr-step .sl{font-size:13.5px;font-weight:700;color:var(--ink);min-width:92px}
+.omr-step select{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:inherit;font-size:13px;background:var(--wash);color:var(--ink);width:250px;max-width:100%}
+.omr-step .btn{padding:10px 14px}
+.omr-step .sh{font-size:11.5px;color:var(--muted);flex-basis:100%;padding-left:36px;margin-top:-4px}
+.omr-step a.btn{text-decoration:none;display:inline-block}
+.omr-step a.btn.off{opacity:.4;pointer-events:none}
+#omr-status{font-size:13px;color:var(--ink-soft)}
+#omr-status b{color:var(--good)}
+.omr-sec{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin:20px 0 2px;padding-top:16px;border-top:1px solid var(--line)}
+details.legacy{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+details.legacy>summary{font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;margin-bottom:10px}
+#omr-results{max-width:760px;margin:0 auto 14px;display:none;gap:7px;flex-wrap:wrap;align-items:center}
+#omr-results .rl{font-size:11.5px;font-weight:700;color:var(--muted);margin-right:2px}
+#omr-results .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-family:inherit;font-size:12.5px;color:var(--ink-soft);cursor:pointer}
+#omr-results .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#omr-results .fix{border:none;background:none;font-family:inherit;font-size:12.5px;color:var(--clay);text-decoration:underline;cursor:pointer;margin-left:4px}
+.gr-flag{font-size:10.5px;font-weight:700;color:#fff;background:var(--warn);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.gr-row.flag{box-shadow:inset 3px 0 0 var(--warn)}
+#gr-photo{padding:0 20px;flex:none}
+#gr-photo[open]{max-height:40vh;overflow:auto;border-bottom:1px solid var(--line-soft)}
+#gr-photo summary{font-size:12px;color:var(--ink-soft);cursor:pointer;padding:6px 0}
+#gr-photo img{width:100%;border:1px solid var(--line);border-radius:8px;display:block;margin-bottom:8px}
+
+/* ───── OMR 카드 (인쇄용 · 좌표는 mm 고정) ───── */
+#gen-sheet.omr{position:relative;width:188mm;height:268mm;min-height:0;padding:0;margin:calc(22px + 11mm) auto;outline:11mm solid #fff;color:#000;font-family:'Pretendard',sans-serif;overflow:hidden;display:block}
+.omr .om-f{position:absolute;width:0;height:0;border-style:solid;border-color:#000}
+.omr .om-t{position:absolute;white-space:nowrap;line-height:1}
+.omr .om-wm{font-family:'Fraunces',serif;font-size:9mm;font-weight:600;letter-spacing:.2mm}
+.omr .om-tag{font-size:2.3mm;letter-spacing:.7mm;color:#666}
+.omr .om-book{font-family:'Fraunces','Pretendard',serif;font-size:5mm;font-weight:600}
+.omr .om-exam{font-size:3.4mm;color:#333}
+.omr .om-qr{position:absolute}
+.omr .om-qr img,.omr .om-qr canvas{width:100%!important;height:100%!important;display:block}
+.omr .om-code{font-family:'Fraunces',serif;font-size:3.3mm;font-weight:600;letter-spacing:.3mm;text-align:center}
+.omr .om-lab{font-size:3.4mm;font-weight:700}
+.omr .om-ln{position:absolute;border-bottom:.35mm solid #000;height:0}
+.omr .om-note{font-size:2.75mm;color:#333}
+.omr .om-sec{font-size:3mm;font-weight:800;letter-spacing:.2mm}
+.omr .om-n{font-size:3.9mm;font-weight:800;text-align:right;width:9mm}
+.omr .om-b{position:absolute;border:.28mm solid #777;border-radius:50%;box-sizing:border-box;font-size:2.7mm;color:#9a9a9a;display:flex;align-items:center;justify-content:center;line-height:1}
+.omr .om-sl{position:absolute;border-bottom:.3mm solid #555;height:0}
+@media print{
+  body.gen-open #gen-sheet.omr{width:188mm!important;height:268mm!important;outline:none!important;margin:0 auto!important}
+}
 </style>
 </head>
 <body>
 
 <!-- INPUT -->
 <div class="loader no-print">
-  <h2>넷튜터 성취테스트 → EPL 리포트 변환</h2>
-  <p><b style="color:var(--weak)">가장 확실</b> — 넷튜터 "성적표 출력"으로 저장한 <b>PDF 파일</b>을 [PDF 불러오기]로 올리거나, 페이지에서 <b>Ctrl+A → 복사 → 붙여넣기</b>. (둘 다 인터넷 연결이 필요 없습니다.)<br>또는 성적표 <b>링크 주소</b>를 붙여넣어도 됩니다(망 상태에 따라 가끔 느릴 수 있음).</p>
-  <div class="modesel" style="border:2px solid var(--go,#2f7d5b);border-radius:10px;padding:8px 10px">
-    <span class="msl">① 채점 시험 선택</span>
-    <select id="code-sel" class="t-name" style="width:auto" onchange="pickByCode()"></select>
-    <span id="code-msg" class="msl-note">📸 사진 채점 전에 <b>먼저 여기서 시험을 고르세요.</b> 정답표가 자동 설정되어, 채점 후 <b>검수 화면</b>에서 O·X를 확인·수정할 수 있습니다.</span>
+  <div class="omr-flow">
+    <h2>OMR 자동 채점</h2>
+    <p>시험지를 풀고 OMR 카드에 표시한 뒤, 사진만 올리면 채점과 평가 리포트가 한 번에 나옵니다.</p>
+    <div class="omr-step">
+      <span class="sn">1</span><span class="sl">시험 고르기</span>
+      <select id="code-sel" onchange="omrPick()"></select>
+      <a id="omr-paper" class="btn btn-ghost off" target="_blank" rel="noopener" href="#">시험지 열기 (노션)</a>
+      <button class="btn btn-go" onclick="openOmr()">OMR 카드 인쇄</button>
+      <span id="code-msg" class="sh">시험을 고르면 시험지와 OMR 카드가 그 시험에 맞춰집니다.</span>
+    </div>
+    <div class="omr-step">
+      <span class="sn">2</span><span class="sl">사진 올리기</span>
+      <label class="btn btn-go" style="cursor:pointer">OMR 사진 올리기<input type="file" id="omr-file" accept="image/*" multiple style="display:none" onchange="handleOmr(this.files); this.value=''"></label>
+      <span class="sh">여러 명을 한꺼번에 올려도 됩니다. 카드의 QR 코드로 시험을 스스로 알아봅니다.</span>
+    </div>
+    <div class="omr-step">
+      <span class="sn">3</span><span class="sl">평가 확인</span>
+      <span id="omr-status">사진을 올리면 여기에 결과가 표시됩니다.</span>
+    </div>
   </div>
-  <textarea id="paste" placeholder="상세 성적표 내용을 붙여넣거나, 링크 주소(https://...)를 입력하세요…"></textarea>
+  <div class="omr-sec">리포트 설정</div>
   <div class="fld">
     <input class="t-name" id="t-name" placeholder="담당 교사명 (예: 김아영)" oninput="reflow()">
     <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);white-space:nowrap;cursor:pointer"><input type="checkbox" id="inc-note" onchange="reflow()"> ④ 선생님 한마디 넣기</label>
     <textarea class="t-note" id="t-note" placeholder="선생님 코멘트 (체크 시 리포트의 ‘④ 선생님 한마디’에 반영됩니다)" oninput="reflow()"></textarea>
   </div>
-  <div class="row">
-    <button class="btn btn-go" id="go-btn" onclick="runPaste()">분석하기</button>
-    <label class="btn btn-ghost" style="cursor:pointer">PDF 불러오기<input type="file" id="pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdf(this.files[0]); this.value=''"></label>
-    <label class="btn btn-go" style="cursor:pointer">📸 채점답안 사진<input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="handleImages(this.files); this.value=''"></label>
-    <button class="btn btn-ghost" onclick="fillManual()">✍️ 직접 입력(종이시험)</button>
-    <select id="preset-sel" class="t-name" style="width:auto" title="채점 프리셋"><option value="">프리셋 없음(자동 판독)</option><option value="dg1">달곰한 Literacy 1 · Unit 01-12</option><option value="dg2">달곰한 Literacy 2 · Unit 01-12</option><option value="dg3">달곰한 Literacy 3 · Unit 01-12</option><option value="rt-s1-lv3">리딩튜터 주니어 스타터1 · 내용이해 Lv.3</option><option value="rt-s2-lv3">리딩튜터 주니어 스타터2 · 내용이해 Lv.3</option><option value="rt-s3-lv3">리딩튜터 주니어 스타터3 · 내용이해 Lv.3</option><option value="rt-j1-lv3">리딩튜터 주니어1 · 내용이해 Lv.3</option><option value="rt-j3-lv3">리딩튜터 주니어3 · 내용이해 Lv.3</option><option value="rt-j4-lv3">리딩튜터 주니어4 · 내용이해 Lv.3</option><option value="gi1-01">Grammar Inside 1권 · 총괄평가 01회</option><option value="gi1-02">Grammar Inside 1권 · 총괄평가 02회</option><option value="gi2-01">Grammar Inside 2권 · 총괄평가 01회</option><option value="gi2-02">Grammar Inside 2권 · 총괄평가 02회</option><option value="gi3-01">Grammar Inside 3권 · 총괄평가 01회</option><option value="gi3-02">Grammar Inside 3권 · 총괄평가 02회</option><option value="gi4-01">Grammar Inside 4권 · 총괄평가 01회</option><option value="gi4-02">Grammar Inside 4권 · 총괄평가 02회</option><option value="gi5-01">Grammar Inside 5권 · 총괄평가 01회</option><option value="gi5-02">Grammar Inside 5권 · 총괄평가 02회</option><option value="gi6-01">Grammar Inside 6권 · 총괄평가 01회</option><option value="gi6-02">Grammar Inside 6권 · 총괄평가 02회</option><option value="gis">Grammar Inside Starter · 총괄평가</option><option value="gil1">Grammar Inside Level 1 · 총괄평가</option><option value="gil2">Grammar Inside Level 2 · 총괄평가</option><option value="gil3">Grammar Inside Level 3 · 총괄평가</option></select>
-    <button class="btn btn-ghost" onclick="loadSample()">샘플 다시 보기</button>
-    <button class="btn btn-ghost" onclick="printReport()">PDF 출력 (A4 1장)</button>
-    <button class="btn btn-ghost" onclick="exportJPG()">JPG로 저장</button>
-  </div>
-  <div class="note">※ 반드시 <b>‘상세 성적표’</b>를 사용하세요. ‘요약 성적표’에는 누적 성취도·문항별 데이터가 없어 회차 비교와 영역 분석이 되지 않습니다.</div>
   <div class="modesel">
     <span class="msl">표시 방식</span>
     <select id="disp-mode" onchange="setMode(this.value)">
@@ -411,17 +464,6 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
     </select>
     <span class="msl-note">학부모용은 등급/단계, 내부 기록은 숫자로 전환됩니다.</span>
   </div>
-  <div class="modesel">
-    <span class="msl">AI 정밀 분석</span>
-    <input id="api-key" type="hidden" value="via-proxy">
-    <span id="key-status" class="msl-note">✅ 서버(프록시)에 API 키가 설정되어 있어 <b>키 입력이 필요 없습니다.</b> 바로 사진 채점을 사용하세요.</span>
-  </div>
-  <div class="modesel">
-    <span class="msl">답안지 생성기</span>
-    <select id="gen-sel" class="t-name" style="width:auto"></select>
-    <button class="btn btn-go" onclick="openGenerator()">🖨️ 답안지 생성</button>
-    <span class="msl-note">선택한 시험의 <b>코드 박힌 답안지</b>를 만들어 인쇄합니다.</span>
-  </div>
   <div class="prevadd no-print">
     <span class="pl">전·후 비교</span>
     <input id="pv-label" class="pvi" style="width:110px" value="교재 시작 전" title="회차 이름">
@@ -430,7 +472,39 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
     <button class="btn btn-go" onclick="addPrevRound()">＋ 교재 시작 전 추가</button>
     <span class="ph">지금 채점 결과가 <b>‘교재 마친 후’</b>가 되고, 여기 넣은 값이 <b>‘교재 시작 전’</b>으로 그래프 맨 앞에 들어갑니다. (먼저 사진 채점/붙여넣기로 성적표를 만든 뒤 사용)</span>
   </div>
+  <div class="row">
+    <button class="btn btn-ghost" onclick="printReport()">PDF 출력 (A4 1장)</button>
+    <button class="btn btn-ghost" onclick="exportJPG()">JPG로 저장</button>
+  </div>
+  <details class="legacy">
+    <summary>넷튜터 성적표 변환 · 다른 입력 방식</summary>
+  <h2>넷튜터 성취테스트 → EPL 리포트 변환</h2>
+  <p><b style="color:var(--weak)">가장 확실</b> — 넷튜터 "성적표 출력"으로 저장한 <b>PDF 파일</b>을 [PDF 불러오기]로 올리거나, 페이지에서 <b>Ctrl+A → 복사 → 붙여넣기</b>. (둘 다 인터넷 연결이 필요 없습니다.)<br>또는 성적표 <b>링크 주소</b>를 붙여넣어도 됩니다(망 상태에 따라 가끔 느릴 수 있음).</p>
+  <textarea id="paste" placeholder="상세 성적표 내용을 붙여넣거나, 링크 주소(https://...)를 입력하세요…"></textarea>
+  <div class="row">
+    <button class="btn btn-go" id="go-btn" onclick="runPaste()">분석하기</button>
+    <label class="btn btn-ghost" style="cursor:pointer">PDF 불러오기<input type="file" id="pdf-file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdf(this.files[0]); this.value=''"></label>
+    <label class="btn btn-go" style="cursor:pointer">📸 채점답안 사진(이전 방식)<input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="handleImages(this.files); this.value=''"></label>
+    <button class="btn btn-ghost" onclick="fillManual()">✍️ 직접 입력(종이시험)</button>
+    <select id="preset-sel" class="t-name" style="width:auto" title="채점 프리셋"><option value="">프리셋 없음(자동 판독)</option><option value="dg1">달곰한 Literacy 1 · Unit 01-12</option><option value="dg2">달곰한 Literacy 2 · Unit 01-12</option><option value="dg3">달곰한 Literacy 3 · Unit 01-12</option><option value="rt-s1-lv3">리딩튜터 주니어 스타터1 · 내용이해 Lv.3</option><option value="rt-s2-lv3">리딩튜터 주니어 스타터2 · 내용이해 Lv.3</option><option value="rt-s3-lv3">리딩튜터 주니어 스타터3 · 내용이해 Lv.3</option><option value="rt-j1-lv3">리딩튜터 주니어1 · 내용이해 Lv.3</option><option value="rt-j3-lv3">리딩튜터 주니어3 · 내용이해 Lv.3</option><option value="rt-j4-lv3">리딩튜터 주니어4 · 내용이해 Lv.3</option><option value="gi1-01">Grammar Inside 1권 · 총괄평가 01회</option><option value="gi1-02">Grammar Inside 1권 · 총괄평가 02회</option><option value="gi2-01">Grammar Inside 2권 · 총괄평가 01회</option><option value="gi2-02">Grammar Inside 2권 · 총괄평가 02회</option><option value="gi3-01">Grammar Inside 3권 · 총괄평가 01회</option><option value="gi3-02">Grammar Inside 3권 · 총괄평가 02회</option><option value="gi4-01">Grammar Inside 4권 · 총괄평가 01회</option><option value="gi4-02">Grammar Inside 4권 · 총괄평가 02회</option><option value="gi5-01">Grammar Inside 5권 · 총괄평가 01회</option><option value="gi5-02">Grammar Inside 5권 · 총괄평가 02회</option><option value="gi6-01">Grammar Inside 6권 · 총괄평가 01회</option><option value="gi6-02">Grammar Inside 6권 · 총괄평가 02회</option><option value="gis">Grammar Inside Starter · 총괄평가</option><option value="gil1">Grammar Inside Level 1 · 총괄평가</option><option value="gil2">Grammar Inside Level 2 · 총괄평가</option><option value="gil3">Grammar Inside Level 3 · 총괄평가</option></select>
+    <button class="btn btn-ghost" onclick="loadSample()">샘플 다시 보기</button>
+  </div>
+  <div class="note">※ 반드시 <b>‘상세 성적표’</b>를 사용하세요. ‘요약 성적표’에는 누적 성취도·문항별 데이터가 없어 회차 비교와 영역 분석이 되지 않습니다.</div>
+  <div class="modesel">
+    <span class="msl">AI 정밀 분석</span>
+    <input id="api-key" type="hidden" value="via-proxy">
+    <span id="key-status" class="msl-note">✅ 서버(프록시)에 API 키가 설정되어 있어 <b>키 입력이 필요 없습니다.</b> 바로 사진 채점을 사용하세요.</span>
+  </div>
+  <div class="modesel">
+    <span class="msl">손글씨 답안지(이전 방식)</span>
+    <select id="gen-sel" class="t-name" style="width:auto"></select>
+    <button class="btn btn-go" onclick="openGenerator()">🖨️ 답안지 생성</button>
+    <span class="msl-note">선택한 시험의 <b>코드 박힌 답안지</b>를 만들어 인쇄합니다.</span>
+  </div>
+  </details>
 </div>
+
+<div id="omr-results" class="no-print"></div>
 
 <!-- REPORT -->
 <div id="sheet-fit"><div class="sheet" id="sheet"></div></div>
@@ -461,6 +535,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--paper);color:var(--ink
       <div class="gr-score">정답 <b id="gr-correct">0</b> / <span id="gr-total">0</span> · <b id="gr-rate">0</b>%</div>
     </div>
     <div class="gr-meta">이름 <input id="gr-name" class="gr-in" style="width:110px"> 날짜 <input id="gr-date" class="gr-in" style="width:90px"></div>
+    <details id="gr-photo" style="display:none"><summary>답안지 사진 보기</summary><img id="gr-img" alt="답안지"></details>
     <div id="gr-body" class="gr-body"></div>
     <div class="gr-foot">
       <span class="gr-hint">객관식은 번호 클릭, 주관식은 칸에서 직접 수정하면 O·X가 바로 바뀝니다.</span>
@@ -1319,8 +1394,12 @@ let PENDING=null;
 const _CIRC=['①','②','③','④','⑤'];
 function _isOk(q,stu){ return q.type==='객관식' ? (_circle(stu)!==''&&_circle(stu)===_circle(q.ans)) : _textOk(stu,q.ans); }
 function _eff(q){ const o=PENDING.ov[q.n]; return o!==undefined ? o : _isOk(q,PENDING.ans[q.n]||''); }
-function showGradeReview(preset,read){
-  PENDING={preset, ans:{}, ov:{}};
+function showGradeReview(preset,read,ex){
+  ex=ex||{};
+  PENDING={preset, ans:{}, ov:Object.assign({},ex.ov||{}), flags:Object.assign({},ex.flags||{}), img:ex.img||'', idx:ex.idx};
+  const nf=Object.keys(PENDING.flags).length, sub=document.querySelector('#grade-review .gr-sub');
+  if(sub) sub.textContent = ex.aiErr ? '이름·주관식을 읽지 못했습니다. 사진을 보고 직접 입력해 주세요.' : (nf ? '표시가 불분명한 '+nf+'문항만 확인하면 됩니다.' : '읽은 답을 확인하고, 틀린 것만 고친 뒤 리포트를 만드세요.');
+  const ph=document.getElementById('gr-photo'); if(ph){ ph.style.display=PENDING.img?'block':'none'; ph.open=false; document.getElementById('gr-img').src=PENDING.img||''; }
   const byN={}; (read.answers||[]).forEach(a=>byN[a.n]=(a.student!=null?a.student:'').toString());
   preset.q.forEach(q=>PENDING.ans[q.n]=byN[q.n]||'');
   document.getElementById('gr-name').value=(read.name||'').trim();
@@ -1333,6 +1412,7 @@ function renderReviewBody(){
   const p=PENDING.preset, box=document.getElementById('gr-body'); let html='';
   p.q.forEach(q=>{
     const stu=PENDING.ans[q.n]||'', ok=_eff(q), forced=PENDING.ov[q.n]!==undefined;
+    const fl=(PENDING.flags||{})[q.n], flb=fl?`<span class="gr-flag">${fl==='blank'?'표시 없음':fl==='multi'?'두 칸 표시':'흐린 표시'}</span>`:'';
     let inp;
     if(q.type==='객관식'){
       const cur=_circle(stu);
@@ -1341,7 +1421,7 @@ function renderReviewBody(){
       inp=`<input class="gr-txt" value="${(stu||'').replace(/"/g,'&quot;')}" oninput="setSub(${q.n},this.value)">`;
     }
     const force=`<span class="gr-force"><button class="gf o ${ok?'on':''}" onclick="setForce(${q.n},true)" title="정답 처리">O</button><button class="gf x ${ok?'':'on'}" onclick="setForce(${q.n},false)" title="오답 처리">X</button></span>`;
-    html+=`<div class="gr-row ${ok?'ok':'no'}" data-n="${q.n}"><span class="gr-n">${q.n}</span><span class="gr-ty">${q.type==='객관식'?'객':'주'}</span>${inp}<span class="gr-ans">정답 ${q.ans}</span>${force}</div>`;
+    html+=`<div class="gr-row ${ok?'ok':'no'} ${fl?'flag':''}" data-n="${q.n}"><span class="gr-n">${q.n}</span><span class="gr-ty">${q.type==='객관식'?'객':'주'}</span>${inp}${flb}<span class="gr-ans">정답 ${q.ans}</span>${force}</div>`;
   });
   box.innerHTML=html;
   _grScore();
@@ -1359,7 +1439,7 @@ function _refreshRow(n){
     if(o) o.className='gf o '+(ok?'on':''); if(x) x.className='gf x '+(ok?'':'on'); }
   _grScore();
 }
-function setObj(n,val){ PENDING.ans[n]=val; delete PENDING.ov[n]; renderReviewBody(); }
+function setObj(n,val){ PENDING.ans[n]=val; delete PENDING.ov[n]; if(PENDING.flags) delete PENDING.flags[n]; renderReviewBody(); }
 function setSub(n,val){ PENDING.ans[n]=val; delete PENDING.ov[n]; _refreshRow(n); }   // 글자 고치면 자동 재채점
 function setForce(n,val){ PENDING.ov[n]=val; _refreshRow(n); }                          // 글자 안 고치고 O/X 강제
 function applyReview(){
@@ -1375,10 +1455,12 @@ function applyReview(){
   const d={name:(document.getElementById('gr-name').value||'').trim(), grade:'', date:(document.getElementById('gr-date').value||'').trim(),
     book:p.book, exam:p.exam, correct, qtotal:p.q.length, score:Math.round(correct/p.q.length*100), total:100,
     areas:Object.values(A), types:Object.values(T), weak, history:[]};
-  closeReview();
-  CURRENT=d; render(d); document.getElementById('sheet').scrollIntoView({behavior:'smooth'});
+  const st=PENDING;
+  closeReview(true);
+  CURRENT=d; render(d); _omrStore(st,d);
+  if(OMR_Q.length) _omrNext(); else document.getElementById('sheet').scrollIntoView({behavior:'smooth'});
 }
-function closeReview(){ document.getElementById('grade-review').style.display='none'; PENDING=null; }
+function closeReview(keep){ document.getElementById('grade-review').style.display='none'; PENDING=null; if(keep!==true) _omrNext(); }
 async function aiReadAnswers(files,preset){
   const key=getKey(); if(!key) throw new Error('먼저 "AI 정밀 분석" 칸에 API 키를 입력하세요.');
   const imgs=[]; for(const f of files) imgs.push(await _readImg(f));
@@ -1617,7 +1699,7 @@ function buildAnswerSheet(key){
 }
 function openGenerator(){
   const key=(document.getElementById('gen-sel')||{}).value||''; if(!key||!PRESETS[key]) return;
-  document.getElementById('gen-sheet').innerHTML=buildAnswerSheet(key);
+  const gs=document.getElementById('gen-sheet'); gs.className=''; gs.innerHTML=buildAnswerSheet(key);
   document.getElementById('gen-overlay').style.display='block';
   document.body.classList.add('gen-open');
   try{
@@ -1628,6 +1710,273 @@ function openGenerator(){
 }
 function closeGenerator(){ document.getElementById('gen-overlay').style.display='none'; document.body.classList.remove('gen-open'); }
 function printGenerator(){ window.print(); }
+
+
+/* ══════════ OMR 카드 + 사진 자동 채점 ══════════
+   카드 좌표는 인쇄영역(188×268mm) 기준 mm. 네 모서리 ■(기준점)로 사진을 펴서 읽는다. */
+const OMR={W:188,H:268,F:7,fid:[[3.5,3.5],[184.5,3.5],[184.5,264.5],[3.5,264.5]],mk:[13,3.5],mkS:3.6,
+  qr:{x:150,y:10,s:26},nameBox:{x:8,y:42,w:172,h:14},row0:72,rowP:8,colX:[10,68,126],bub0:15,bubP:8,R:2.7};
+const NOTION_BASE='https://chartreuse-cornet-ca5.notion.site/';
+const NOTION_PAGES=[[/^dg/,'39da8bd514f380d68302f9c9fac4c43b'],[/^rt-s/,'39da8bd514f380228495c55137454e35'],[/^rt-j/,'39da8bd514f380a58c09d18fdd718e5d'],[/^gi\d/,'39da8bd514f380ed9c4cc8f506bd6260'],[/^gi[sl]/,'39da8bd514f380daa8cbc195bfc15add']];
+function notionPaperUrl(key){ for(const [re,id] of NOTION_PAGES) if(re.test(key)) return NOTION_BASE+id; return NOTION_BASE+'39da8bd514f380ea8882e22bc84b9438'; }
+
+function omrLayout(p){
+  const obj=p.q.filter(q=>q.type==='객관식'), sub=p.q.filter(q=>q.type!=='객관식');
+  const nc=OMR.colX.length, rows=Math.ceil(obj.length/nc)||0;
+  const bubs=obj.map((q,i)=>{const c=Math.floor(i/rows), r=i%rows, x0=OMR.colX[c];
+    return {n:q.n,x0,y:OMR.row0+r*OMR.rowP,cx:[0,1,2,3,4].map(k=>x0+OMR.bub0+k*OMR.bubP)};});
+  const objEnd=rows?OMR.row0+(rows-1)*OMR.rowP+5:60;
+  const subTop=objEnd+(rows?10:8), n=sub.length;
+  const pitch=n?Math.min(12.5,(OMR.H-9-subTop)/n):0;
+  const subs=sub.map((q,i)=>({n:q.n,y:subTop+i*pitch}));
+  return {obj,sub,bubs,subs,rows,objEnd,subTop,pitch,subEnd:subTop+n*pitch};
+}
+function buildOmrSheet(key){
+  const p=PRESETS[key], L=omrLayout(p), code=codeOf(key), mm=v=>(+v).toFixed(2)+'mm';
+  const T=(cls,x,y,txt,extra)=>`<div class="om-t ${cls}" style="left:${mm(x)};top:${mm(y)};${extra||''}">${txt}</div>`;
+  let h='';
+  OMR.fid.forEach(f=>{h+=`<i class="om-f" style="left:${mm(f[0]-OMR.F/2)};top:${mm(f[1]-OMR.F/2)};border-width:${mm(OMR.F/2)}"></i>`;});
+  h+=`<i class="om-f" style="left:${mm(OMR.mk[0]-OMR.mkS/2)};top:${mm(OMR.mk[1]-OMR.mkS/2)};border-width:${mm(OMR.mkS/2)}"></i>`;
+  h+=T('om-wm',10,10,'EPL')+T('om-tag',10.3,20.4,'OMR ANSWER CARD')+T('om-book',10,26,p.book)+T('om-exam',10,33,p.exam);
+  h+=`<div class="om-qr" id="as-qr" style="left:${mm(OMR.qr.x)};top:${mm(OMR.qr.y)};width:${mm(OMR.qr.s)};height:${mm(OMR.qr.s)}"></div>`;
+  h+=T('om-code',OMR.qr.x-4,OMR.qr.y+OMR.qr.s+1.6,code,`width:${mm(OMR.qr.s+8)}`);
+  h+=T('om-lab',10,48.4,'이름')+`<i class="om-ln" style="left:20mm;top:52.4mm;width:62mm"></i>`;
+  h+=T('om-lab',90,48.4,'날짜')+`<i class="om-ln" style="left:100mm;top:52.4mm;width:44mm"></i>`;
+  h+=T('om-note',10,57.6,'객관식은 고른 번호 칸을 까맣게 칠하고, 주관식은 줄 위에 또박또박 씁니다. 네 모서리 ■ 는 가리지 마세요.');
+  if(L.rows){
+    h+=T('om-sec',10,63.6,'객관식');
+    L.bubs.forEach(b=>{
+      h+=T('om-n',b.x0,b.y-1.95,b.n);
+      b.cx.forEach((cx,k)=>{h+=`<span class="om-b" style="left:${mm(cx-OMR.R)};top:${mm(b.y-OMR.R)};width:${mm(OMR.R*2)};height:${mm(OMR.R*2)}">${k+1}</span>`;});
+    });
+  }
+  if(L.sub.length){
+    h+=T('om-sec',10,L.subTop-5.4,'주관식');
+    L.subs.forEach(s=>{
+      h+=T('om-n',10,s.y+L.pitch-5.6,s.n);
+      h+=`<i class="om-sl" style="left:23mm;top:${mm(s.y+L.pitch-1.6)};width:155mm"></i>`;
+    });
+  }
+  return h;
+}
+function openOmr(){
+  const key=(document.getElementById('code-sel')||{}).value||'';
+  if(!key||!PRESETS[key]){ alert('먼저 1단계에서 시험을 고르세요.'); return; }
+  const sh=document.getElementById('gen-sheet'); sh.className='omr'; sh.innerHTML=buildOmrSheet(key);
+  document.getElementById('gen-overlay').style.display='block';
+  document.body.classList.add('gen-open');
+  try{ if(window.QRCode){ const box=document.getElementById('as-qr'); box.innerHTML='';
+    new QRCode(box,{text:codeOf(key),width:240,height:240,correctLevel:QRCode.CorrectLevel.M}); } }catch(e){}
+  window.scrollTo(0,0);
+}
+function omrPick(){
+  pickByCode();
+  const key=(document.getElementById('code-sel')||{}).value||'';
+  const a=document.getElementById('omr-paper'); if(a){ a.href=notionPaperUrl(key); a.classList.toggle('off',!key); }
+  const g=document.getElementById('gen-sel'); if(g&&key) g.value=key;
+  const msg=document.getElementById('code-msg');
+  if(msg){ if(key){ const L=omrLayout(PRESETS[key]); msg.style.color='var(--good)';
+      msg.innerHTML='<b>'+PRESETS[key].book+' · '+PRESETS[key].exam+'</b> — 객관식 '+L.obj.length+'문항 · 주관식 '+L.sub.length+'문항'; }
+    else { msg.style.color=''; msg.textContent='시험을 고르면 시험지와 OMR 카드가 그 시험에 맞춰집니다.'; } }
+}
+
+/* ── 사진 → 회색조 ── */
+async function _omrLoad(file){
+  let bmp;
+  try{ bmp=await createImageBitmap(file,{imageOrientation:'from-image'}); }
+  catch(e){ bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('사진을 열 수 없습니다'));im.src=URL.createObjectURL(file);}); }
+  const sc=Math.min(1,2200/Math.max(bmp.width,bmp.height));
+  const w=Math.round(bmp.width*sc), h=Math.round(bmp.height*sc);
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(bmp,0,0,w,h);
+  const rgba=cx.getImageData(0,0,w,h).data, g=new Uint8Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4) g[i]=(rgba[j]*77+rgba[j+1]*150+rgba[j+2]*29)>>8;
+  return {w,h,g,rgba};
+}
+/* ── 4점 사영변환 (mm → 사진 픽셀) ── */
+function _hSolve(src,dst){
+  const A=[];
+  for(let i=0;i<4;i++){const x=src[i][0],y=src[i][1],u=dst[i][0],v=dst[i][1];
+    A.push([x,y,1,0,0,0,-u*x,-u*y,u]); A.push([0,0,0,x,y,1,-v*x,-v*y,v]);}
+  for(let c=0;c<8;c++){
+    let p=c; for(let r=c+1;r<8;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r;
+    const t=A[c]; A[c]=A[p]; A[p]=t;
+    const d=A[c][c]; if(Math.abs(d)<1e-10) return null;
+    for(let k=c;k<9;k++) A[c][k]/=d;
+    for(let r=0;r<8;r++) if(r!==c){const f=A[r][c]; if(f) for(let k=c;k<9;k++) A[r][k]-=f*A[c][k];}
+  }
+  return [A[0][8],A[1][8],A[2][8],A[3][8],A[4][8],A[5][8],A[6][8],A[7][8]];
+}
+function _omrPx(img,H,x,y){
+  const w=H[6]*x+H[7]*y+1, u=Math.round((H[0]*x+H[1]*y+H[2])/w), v=Math.round((H[3]*x+H[4]*y+H[5])/w);
+  if(u<0||v<0||u>=img.w||v>=img.h) return 255;
+  return img.g[v*img.w+u];
+}
+function _omrMean(img,H,cx,cy,half){
+  let s=0,c=0; for(let dx=-half;dx<=half;dx+=0.3) for(let dy=-half;dy<=half;dy+=0.3){ s+=_omrPx(img,H,cx+dx,cy+dy); c++; }
+  return s/c;
+}
+function _omrMarkOk(img,H){   // 조명이 고르지 않아도 되도록 각 지점을 바로 옆 흰 종이와 비교
+  const W=OMR.W, Hh=OMR.H, mx=OMR.mk[0], lw=(x,y)=>Math.max(30,_omrMean(img,H,x,y,1.1));
+  if(_omrMean(img,H,mx,3.5,1.1)>lw(mx+10,3.5)*0.62) return false;
+  const anti=[[W-mx,3.5,W-mx-10,3.5],[mx,Hh-3.5,mx+10,Hh-3.5],[W-mx,Hh-3.5,W-mx-10,Hh-3.5]];
+  for(const a of anti) if(_omrMean(img,H,a[0],a[1],1.1)<lw(a[2],a[3])*0.72) return false;
+  for(const f of OMR.fid) if(_omrMean(img,H,f[0],f[1],1.6)>lw(f[0],f[1]<50?f[1]+9:f[1]-9)*0.62) return false;
+  return true;
+}
+/* ── 모서리 기준점 ■ 찾기 ── */
+function _omrFindFids(img){
+  const {w,h,g}=img, s=Math.max(1,Math.round(Math.max(w,h)/1100));
+  const sw=Math.floor(w/s), sh=Math.floor(h/s), sg=new Uint8Array(sw*sh);
+  for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){ let a=0; for(let j=0;j<s;j++){const o=(y*s+j)*w+x*s; for(let i=0;i<s;i++) a+=g[o+i];} sg[y*sw+x]=a/(s*s); }
+  const I=new Uint32Array((sw+1)*(sh+1));
+  for(let y=0;y<sh;y++){ let r=0; for(let x=0;x<sw;x++){ r+=sg[y*sw+x]; I[(y+1)*(sw+1)+x+1]=I[y*(sw+1)+x+1]+r; } }
+  const win=Math.max(8,Math.round(Math.max(sw,sh)/14)), bin=new Uint8Array(sw*sh);
+  for(let y=0;y<sh;y++){ const y0=Math.max(0,y-win), y1=Math.min(sh,y+win+1);
+    for(let x=0;x<sw;x++){ const x0=Math.max(0,x-win), x1=Math.min(sw,x+win+1);
+      const m=(I[y1*(sw+1)+x1]-I[y0*(sw+1)+x1]-I[y1*(sw+1)+x0]+I[y0*(sw+1)+x0])/((x1-x0)*(y1-y0));
+      if(sg[y*sw+x]<m*0.68) bin[y*sw+x]=1; } }
+  const maxD=Math.max(sw,sh), lo=Math.max(5,maxD*0.007), hi=maxD*0.09, cands=[], stack=new Int32Array(sw*sh);
+  for(let i0=0;i0<bin.length;i0++){
+    if(bin[i0]!==1) continue;
+    let sp=0, area=0, sx=0, sy=0, x0=sw, x1=0, y0=sh, y1=0; stack[sp++]=i0; bin[i0]=2;
+    while(sp){ const i=stack[--sp], x=i%sw, y=(i-x)/sw; area++; sx+=x; sy+=y;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x>0&&bin[i-1]===1){bin[i-1]=2;stack[sp++]=i-1;}
+      if(x<sw-1&&bin[i+1]===1){bin[i+1]=2;stack[sp++]=i+1;}
+      if(y>0&&bin[i-sw]===1){bin[i-sw]=2;stack[sp++]=i-sw;}
+      if(y<sh-1&&bin[i+sw]===1){bin[i+sw]=2;stack[sp++]=i+sw;} }
+    const bw=x1-x0+1, bh=y1-y0+1;
+    if(bw<lo||bh<lo||bw>hi||bh>hi) continue;
+    const ar=bw/bh; if(ar<0.62||ar>1.6) continue;
+    if(area/(bw*bh)<0.55) continue;
+    cands.push({x:(sx/area+0.5)*s,y:(sy/area+0.5)*s,area});
+  }
+  cands.sort((a,b)=>b.area-a.area);
+  for(const ref of cands.slice(0,30)){
+    const pool=cands.filter(c=>c.area>=ref.area*0.5&&c.area<=ref.area*1.9); if(pool.length<4) continue;
+    const pick=f=>pool.reduce((a,b)=>f(b)<f(a)?b:a);
+    const quad=[pick(c=>c.x+c.y),pick(c=>c.y-c.x),pick(c=>-(c.x+c.y)),pick(c=>c.x-c.y)];   // 좌상·우상·우하·좌하
+    if(new Set(quad).size<4) continue;
+    for(let k=0;k<4;k++){
+      const H=_hSolve(OMR.fid,OMR.fid.map((_,j)=>[quad[(j+k)%4].x,quad[(j+k)%4].y]));
+      if(H&&_omrMarkOk(img,H)) return H;
+    }
+  }
+  return null;
+}
+/* ── 객관식 마킹 판독 ── */
+function _omrReadBubbles(img,H,L){
+  const marks={}, flags={};
+  L.bubs.forEach(b=>{
+    const vals=[];
+    for(let x=b.cx[0]-4;x<=b.cx[4]+4;x+=0.5) for(let y=b.y-3.4;y<=b.y+3.4;y+=0.5) vals.push(_omrPx(img,H,x,y));
+    vals.sort((a,c)=>a-c); const white=Math.max(40,vals[Math.floor(vals.length*0.85)]);
+    const r=OMR.R*0.62, d=b.cx.map(cx=>{ let s=0,c=0;
+      for(let dx=-r;dx<=r;dx+=0.3) for(let dy=-r;dy<=r;dy+=0.3) if(dx*dx+dy*dy<=r*r){ s+=_omrPx(img,H,cx+dx,b.y+dy); c++; }
+      return 1-(s/c)/white; });
+    const ord=[0,1,2,3,4].sort((i,j)=>d[j]-d[i]);
+    const base=(d[ord[2]]+d[ord[3]]+d[ord[4]])/3, top=d[ord[0]]-base, sec=d[ord[1]]-base;
+    if(top<0.09){ marks[b.n]=''; flags[b.n]='blank'; return; }
+    marks[b.n]=_CIRC[ord[0]];
+    if(sec>=0.13&&sec>=top*0.55) flags[b.n]='multi';
+    else if(top<0.17) flags[b.n]='weak';
+  });
+  return {marks,flags};
+}
+/* ── 사진을 반듯하게 편 이미지 ── */
+function _omrWarp(img,H,x0,y0,wmm,hmm,ppm){
+  const W=Math.round(wmm*ppm), Hh=Math.round(hmm*ppm), out=new ImageData(W,Hh), o=out.data, {w,h,rgba}=img;
+  for(let j=0;j<Hh;j++){ const y=y0+(j+0.5)/ppm;
+    for(let i=0;i<W;i++){ const x=x0+(i+0.5)/ppm, ww=H[6]*x+H[7]*y+1;
+      let u=(H[0]*x+H[1]*y+H[2])/ww, v=(H[3]*x+H[4]*y+H[5])/ww; const q=(j*W+i)*4;
+      if(u<0||v<0||u>w-1.01||v>h-1.01){ o[q]=o[q+1]=o[q+2]=255; o[q+3]=255; continue; }
+      const u0=u|0, v0=v|0, fu=u-u0, fv=v-v0, p=(v0*w+u0)*4, pr=p+4, pd=p+w*4, pdr=pd+4;
+      for(let c=0;c<3;c++) o[q+c]=(rgba[p+c]*(1-fu)+rgba[pr+c]*fu)*(1-fv)+(rgba[pd+c]*(1-fu)+rgba[pdr+c]*fu)*fv;
+      o[q+3]=255; } }
+  return out;
+}
+function _omrJpeg(parts,q){   // ImageData 여러 장을 세로로 붙여 JPEG(dataURL)
+  const W=Math.max(...parts.map(p=>p.width)), Ht=parts.reduce((a,p)=>a+p.height,0)+(parts.length-1)*6;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=Ht; const cx=cv.getContext('2d');
+  cx.fillStyle='#fff'; cx.fillRect(0,0,W,Ht); let y=0; parts.forEach(p=>{cx.putImageData(p,0,y); y+=p.height+6;});
+  return cv.toDataURL('image/jpeg',q||0.9);
+}
+/* ── 이름·주관식 손글씨만 AI로 판독 ── */
+async function omrAiRead(preset,L,dataUrl){
+  const subs=L.sub.map(q=>{ const hint=/[가-힣]/.test(q.ans)?'한글 단어/구':(q.ans.trim().split(/\s+/).length>=3?'영어 문장(어순 그대로)':'영어 단어/짧은 구'); return `${q.n}번(${hint})`; }).join(', ');
+  const prompt='너는 EPL OMR 카드에서 손글씨만 읽는 판독기다. 정오 판단은 절대 하지 말고 학생이 쓴 것을 그대로 옮겨라.\n'+
+  '이미지 맨 위 띠는 "이름"·"날짜" 칸이다.'+(L.sub.length?' 그 아래는 주관식 답란으로, 각 줄 왼쪽에 문항 번호가 인쇄되어 있고 학생은 그 번호의 줄 위에 답을 썼다.':'')+'\n'+
+  '- 이름: 한글 손글씨를 성+이름 2~4글자의 자연스러운 한국 이름으로 판독한다. 못 읽으면 빈 문자열.\n'+
+  '- 날짜: 쓰여 있는 그대로. 없으면 빈 문자열.\n'+
+  (L.sub.length?'- 주관식: 인쇄된 번호와 줄을 정확히 대응시킨다. 영어는 철자 그대로, 한글은 한글 그대로. 문장은 단어 순서를 바꾸지 않는다. 취소선으로 지운 글자는 무시한다. 비어 있으면 빈 문자열. 답을 지어내지 마라.\n읽을 문항: '+subs+'\n':'')+
+  'JSON만 출력(설명·코드펜스 금지): {"name":"","date":"","answers":[{"n":1,"student":""}]}';
+  const content=[{type:'text',text:prompt},{type:'image',source:{type:'base64',media_type:'image/jpeg',data:dataUrl.split(',')[1]}}];
+  const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,messages:[{role:'user',content}]})});
+  if(!res.ok){let msg='';try{const e=await res.json();msg=(e&&e.error&&e.error.message)||'';}catch(_){}throw new Error('API '+res.status+(msg?' — '+msg:''));}
+  const data=await res.json();
+  return _extractJSON((data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));
+}
+/* ── 사진 1장 판독 ── */
+async function omrRead(file){
+  const img=await _omrLoad(file);
+  const H=_omrFindFids(img);
+  if(!H) return {ok:false,why:'네 모서리의 ■ 표시를 찾지 못했습니다'};
+  let key='';
+  try{ if(window.jsQR){ const q=_omrWarp(img,H,OMR.qr.x-4,OMR.qr.y-4,OMR.qr.s+8,OMR.qr.s+8,10); const r=jsQR(q.data,q.width,q.height); if(r&&r.data) key=findPresetByCode(r.data); } }catch(e){}
+  if(!key) key=(document.getElementById('code-sel')||{}).value||'';
+  if(!key||!PRESETS[key]) return {ok:false,why:'카드의 QR 코드를 읽지 못했습니다. 1단계에서 시험을 고른 뒤 다시 올려 주세요'};
+  const preset=PRESETS[key], L=omrLayout(preset), {marks,flags}=_omrReadBubbles(img,H,L);
+  const sheet=_omrJpeg([_omrWarp(img,H,0,0,OMR.W,OMR.H,5)],0.82);
+  const parts=[_omrWarp(img,H,OMR.nameBox.x,OMR.nameBox.y,OMR.nameBox.w,OMR.nameBox.h,9)];
+  if(L.sub.length) parts.push(_omrWarp(img,H,OMR.nameBox.x,L.subTop-1,OMR.nameBox.w,L.subEnd-L.subTop+2,9));
+  let ai=null, aiErr='';
+  try{ ai=await omrAiRead(preset,L,_omrJpeg(parts,0.9)); }catch(e){ aiErr=e.message||'AI 판독 실패'; }
+  const byN={}; ((ai&&ai.answers)||[]).forEach(a=>byN[a.n]=(a.student!=null?a.student:'').toString());
+  const answers=preset.q.map(q=>({n:q.n,student:q.type==='객관식'?(marks[q.n]||''):(byN[q.n]||'')}));
+  const name=((ai&&ai.name)||'').trim(), date=((ai&&ai.date)||'').trim();
+  const review=Object.keys(flags).length>0||L.sub.length>0||!!aiErr||!name;
+  return {ok:true,key,read:{name,date,answers},flags,img:sheet,aiErr,review};
+}
+/* ── 여러 장 처리 · 결과 목록 ── */
+let OMR_Q=[], RESULTS=[], RES_CUR=-1;
+function _omrStatus(html){ const el=document.getElementById('omr-status'); if(el) el.innerHTML=html; }
+async function handleOmr(files){
+  files=[...(files||[])]; if(!files.length) return;
+  const fail=[]; let okN=0;
+  for(let i=0;i<files.length;i++){
+    _omrStatus(`채점 중… (${i+1}/${files.length})`);
+    try{ const r=await omrRead(files[i]); if(r.ok){ OMR_Q.push(r); okN++; } else fail.push(`· ${files[i].name} — ${r.why}`); }
+    catch(e){ fail.push(`· ${files[i].name} — ${e.message}`); }
+  }
+  _omrStatus(okN?`<b>${okN}명 채점 완료.</b> 아래에서 평가 리포트를 확인하세요.`:'채점된 사진이 없습니다.');
+  if(fail.length) alert('읽지 못한 사진 '+fail.length+'장\n\n'+fail.join('\n')+'\n\n카드 전체와 네 모서리 ■ 가 모두 보이게, 밝은 곳에서 다시 찍어 주세요.');
+  _omrNext();
+}
+function _omrNext(){
+  if(PENDING) return;
+  const r=OMR_Q.shift(); if(!r) return;
+  showGradeReview(PRESETS[r.key],r.read,r);
+  if(!r.review) applyReview();          // 확인할 것이 없으면 바로 리포트
+}
+function _omrStore(st,d){
+  const rec={st:{preset:st.preset,ans:st.ans,ov:st.ov,flags:st.flags||{},img:st.img||'',aiErr:''},d};
+  if(st.idx!=null&&RESULTS[st.idx]){ RESULTS[st.idx]=rec; RES_CUR=st.idx; } else { RESULTS.push(rec); RES_CUR=RESULTS.length-1; }
+  renderResults();
+}
+function renderResults(){
+  const box=document.getElementById('omr-results'); if(!box) return;
+  if(!RESULTS.length){ box.style.display='none'; return; }
+  box.style.display='flex';
+  box.innerHTML='<span class="rl">채점한 학생</span>'+RESULTS.map((r,i)=>`<button class="chip ${i===RES_CUR?'on':''}" onclick="showResult(${i})">${(r.d.name||'이름 없음').replace(/</g,'&lt;')} · ${r.d.score}%</button>`).join('')+
+    (RES_CUR>=0?`<button class="fix" onclick="reopenResult(${RES_CUR})">채점 수정</button>`:'');
+}
+function showResult(i){ const r=RESULTS[i]; if(!r) return; RES_CUR=i; CURRENT=r.d; render(r.d); renderResults(); }
+function reopenResult(i){
+  const r=RESULTS[i]; if(!r||PENDING) return;
+  const answers=r.st.preset.q.map(q=>({n:q.n,student:r.st.ans[q.n]||''}));
+  showGradeReview(r.st.preset,{name:r.d.name,date:r.d.date,answers},{flags:r.st.flags,img:r.st.img,idx:i,ov:r.st.ov});
+}
 
 /* 리포트를 A4 한 장에 맞춰 인쇄 (짧으면 행 간격을 벌려 채우고, 길면 축소) */
 function printReport(){
@@ -1671,6 +2020,7 @@ let CURRENT=SAMPLE;
 render(SAMPLE);
 fillGenSel();
 fillCodeSel();
+omrPick();
 try{getKey();}catch(e){}
 refreshKeyStatus();
 maybeShowKeySetup();
