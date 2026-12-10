@@ -1108,7 +1108,20 @@ function maybeShowKeySetup(){ /* 프록시 사용: 키 입력 불필요 → 셋�
 function getKey(){ return 'via-proxy'; } /* 키는 서버(Cloudflare Worker)에 저장됨 → 브라우저 입력 불필요. 서버가 실제 x-api-key를 붙임 */
 
 /* 📸 채점답안 사진 → Claude Vision 자동 채점·분류 → 성적표 */
-function _readImg(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=r.result.split(',');res({media:(file.type||'image/jpeg'),data:s[1]});};r.onerror=rej;r.readAsDataURL(file);});}
+/* 큰 휴대폰 사진은 긴 변 2000px JPEG로 줄여 전송 (용량 초과·전송 실패 방지) */
+function _readImgRaw(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=r.result.split(',');res({media:(file.type||'image/jpeg'),data:s[1]});};r.onerror=rej;r.readAsDataURL(file);});}
+function _readImg(file){return new Promise((res)=>{
+  const u=URL.createObjectURL(file); const im=new Image();
+  im.onload=()=>{ try{
+      const M=2000, W=im.naturalWidth, H=im.naturalHeight, sc=Math.min(1,M/Math.max(W,H));
+      const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',0.88).split(',')[1]; URL.revokeObjectURL(u);
+      if(d) res({media:'image/jpeg',data:d}); else _readImgRaw(file).then(res);
+    }catch(_){ URL.revokeObjectURL(u); _readImgRaw(file).then(res); } };
+  im.onerror=()=>{ URL.revokeObjectURL(u); _readImgRaw(file).then(res); };
+  im.src=u;
+});}
 
 function _extractJSON(raw){
   let t=(raw||'').replace(/```json|```/g,'').trim();
@@ -1384,7 +1397,7 @@ async function aiReadAnswers(files,preset){
   '읽을 문항: '+qlist+'\n'+
   'JSON만 출력(설명·코드펜스 금지): {"name":"","date":"","answers":[{"n":1,"student":""}]}';
   const content=[{type:'text',text:prompt}]; imgs.forEach(im=>content.push({type:'image',source:{type:'base64',media_type:im.media,data:im.data}}));
-  const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,messages:[{role:'user',content}]})});
+  const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,messages:[{role:'user',content}]})});
   if(!res.ok){let msg='';try{const e=await res.json();msg=(e&&e.error&&e.error.message)||'';}catch(_){}throw new Error('API '+res.status+(msg?' — '+msg:''));}
   const data=await res.json();
   return _extractJSON((data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));
@@ -1408,7 +1421,7 @@ async function aiParseImages(files){
   imgs.forEach(im=>content.push({type:'image',source:{type:'base64',media_type:im.media,data:im.data}}));
   const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{
     method:'POST',
-    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2500,messages:[{role:'user',content}]})
   });
   if(!res.ok){let msg='';try{const e=await res.json();msg=(e&&e.error&&e.error.message)||'';}catch(_){}throw new Error('API '+res.status+(msg?' — '+msg:''));}
@@ -1444,7 +1457,7 @@ async function aiReadCode(files){
   const key=getKey(); if(!key) return '';
   const im=await _readImg(files[0]);
   const prompt='이 사진은 EPL 답안지다. 오른쪽 위 QR코드 아래에 인쇄된 채점 코드(예: EPL-RTS1ACH, "SCORING CODE" 글자 바로 위)를 글자 그대로 읽어라. 없으면 빈 문자열. JSON만 출력: {"code":""}';
-  const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image',source:{type:'base64',media_type:im.media,data:im.data}}]}]})});
+  const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image',source:{type:'base64',media_type:im.media,data:im.data}}]}]})});
   if(!res.ok) return '';
   const data=await res.json(); let code='';
   try{ code=(_extractJSON((data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''))||{}).code||''; }catch(_){}
@@ -1478,7 +1491,7 @@ async function handleImages(files){
         CURRENT=d; render(d); document.getElementById('sheet').scrollIntoView({behavior:'smooth'});
       } else alert('사진에서 채점 결과를 읽지 못했습니다. 문항 번호와 채점 표시가 선명하게 보이도록 다시 촬영해 주세요.');
     }
-  }catch(e){ alert('사진 분석 실패: '+e.message); }
+  }catch(e){ const m=(e&&e.message)||''; alert('사진 분석 실패: '+(/Load failed|Failed to fetch|NetworkError/i.test(m)?'서버 연결이 끊겼습니다. 와이파이를 확인하고 다시 시도해 주세요.':m)); }
   if(btn){btn.disabled=false;btn.textContent=label||'분석하기';}
 }
 
@@ -1495,7 +1508,7 @@ async function aiParse(text){
 'JSON 스키마:\n{"name":"","grade":"","date":"","book":"","exam":"","score":0,"total":100,"correct":0,"qtotal":40,"types":[{"name":"","total":0,"correct":0,"rate":0}],"areas":[{"name":"","total":0,"correct":0}],"history":[{"round":"","date":"","score":0,"rate":0}],"weak":[{"item":"","page":""}]}\n\n텍스트:\n'+text;
   const res=await fetch('https://epl-report-proxy.ahyoungkim0802.workers.dev',{
     method:'POST',
-    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:2000,messages:[{role:'user',content:prompt}]})
   });
   if(!res.ok){
